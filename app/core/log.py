@@ -26,7 +26,7 @@ logger.remove()
 
 # 给日志打补丁 （在每次打印输出前执行回调函数）
 def inject_request_id(record):
-    print("------")
+    # print("------")
     # 获取当前菌种的请求id，注入到record["extra"]
     record["extra"]["request_id"] = get_request_id()
 
