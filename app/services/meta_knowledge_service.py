@@ -3,7 +3,9 @@ from langchain_huggingface import HuggingFaceEndpointEmbeddings
 from app.conf.meta_config import meta_config, TableConfig, MetricConfig
 from app.core.log import logger
 from app.models.mysql.column_info_mysql import ColumnInfoMySQL
+from app.models.mysql.column_metric_mysql import ColumnMetricMySQL
 from app.models.mysql.metric_info_mysql import MetricInfoMySQL
+from app.models.mysql.table_info_mysql import TableInfoMySQL
 from app.repositories.es.value_es_repository import ValueESRepository
 from app.repositories.mysql.dw_mysql_repository import DWMysqlRepository
 from app.repositories.mysql.meta_mysql_repository import MetaMysqlRepository
@@ -66,7 +68,35 @@ class MetaKnowledgeService:
 
     # 将所有表和字段的信息列表保存到meta库
     async def _save_table_infos_to_meta(self, tables:list[TableConfig])->list[ColumnInfoMySQL]:
-        pass
+        # 遍历tables收集表信息列表和字段信息列表
+        table_infos:list[TableInfoMySQL] = []
+        column_infos:list[ColumnInfoMySQL] = []
+        for table in tables:
+            table_infos.append(TableInfoMySQL(
+                id=table.name,
+                name=table.name,
+                role=table.role,
+                description=table.description
+            ))
+            for column in table.columns:
+                # 查询dw库得到当前字段的前10个字段值
+                examples = await self.dw_mysql_repo.get_column_values(table.name, column.name)
+                column_infos.append(ColumnInfoMySQL(
+                    id=f"{table.name}.{column.name}",
+                    name=column.name,
+                    type=column.column_type,
+                    role=column.role,
+                    examples=examples, # 需要查询dw
+                    description=column.description,
+                    alias=column.alias,
+                    table_id=table.name
+                ))
+
+        # 保存到meta库
+        self.meta_mysql_repo.save_table_infos(table_infos)
+        self.meta_mysql_repo.save_column_infos(column_infos)
+
+        return column_infos
 
     # 将字段信息列表保存到qdrant库建立向量索引
     async def _save_column_infos_to_qdrant(self, column_infos:list[ColumnInfoMySQL]):
@@ -76,9 +106,32 @@ class MetaKnowledgeService:
     async def _save_value_infos_to_es(self, column_infos:list[ColumnInfoMySQL], tables:list[TableConfig]):
         pass
 
-    # 将指标信息列表保存到meta库
+    # 将指标信息列表保存到meta库 -》向metric_info和column_metric表中插入数据
     async def save_metric_infos_to_meta(self, metrics:list[MetricConfig])->list[MetricInfoMySQL]:
-        pass
+        # 遍历metrics收集指标信息列表与字段指标列表
+        metric_infos: list[MetricInfoMySQL] = []
+        column_metrics: list[ColumnMetricMySQL] = []
+        for metric in metrics:
+            metric_infos.append(MetricInfoMySQL(
+                id=metric.name,
+                name=metric.name,
+                description=metric.description,
+                relevant_columns=metric.relevant_columns,
+                alias=metric.alias
+            ))
+            for column_id in metric.relevant_columns:
+                column_metrics.append(ColumnMetricMySQL(
+                    column_id=column_id,
+                    metric_id=metric.name
+                ))
+
+
+
+        # 保存到meta库
+        self.meta_mysql_repo.save_metric_infos(metric_infos)
+        self.meta_mysql_repo.save_column_metrics(column_metrics)
+
+        return metric_infos
 
     # 将指标信息列表保存到qdrant库建立向量索引
     async def _save_metric_infos_to_qdrant(self, metric_infos: list[MetricInfoMySQL]):
