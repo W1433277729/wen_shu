@@ -11,6 +11,7 @@ from app.models.mysql.column_metric_mysql import ColumnMetricMySQL
 from app.models.mysql.metric_info_mysql import MetricInfoMySQL
 from app.models.mysql.table_info_mysql import TableInfoMySQL
 from app.models.qdrant.column_info_qdrant import ColumnInfoQdrant
+from app.models.qdrant.metric_info_qdrant import MetricInfoQdrant
 from app.repositories.es.value_es_repository import ValueESRepository
 from app.repositories.mysql.dw_mysql_repository import DWMysqlRepository
 from app.repositories.mysql.meta_mysql_repository import MetaMysqlRepository
@@ -212,4 +213,48 @@ class MetaKnowledgeService:
 
     # 将指标信息列表保存到qdrant库建立向量索引
     async def _save_metric_infos_to_qdrant(self, metric_infos: list[MetricInfoMySQL]):
-        pass
+        # 遍历metric_infos收集ids/payloads/texts(name/description/alia)
+        temp_list: list[dict] = []  # id/payload/text
+        for metric_info in metric_infos:
+            payload = MetricInfoQdrant(
+                id=metric_info.id,
+                name=metric_info.name,
+                description=metric_info.description,
+                alias=metric_info.alias,
+                relevant_columns=metric_info.relevant_columns
+            )
+
+            # name
+            temp_list.append({
+                "id": uuid.uuid4(),
+                "text": metric_info.name,
+                "payload": payload
+            })
+            # description
+            temp_list.append({
+                "id": uuid.uuid4(),
+                "text": metric_info.description,
+                "payload": payload
+            })
+
+            # alias
+            for alia in metric_info.alias:
+                temp_list.append({
+                    "id": uuid.uuid4(),
+                    "text": alia,
+                    "payload": payload
+                })
+        ids: list[str] = [item["id"] for item in temp_list]
+        texts: list[str] = [item["text"] for item in temp_list]
+        payloads: list[MetricInfoQdrant] = [item["payload"] for item in temp_list]
+
+        # 批量将texts生成向量
+        batch_size = 16
+        vectors: list[list[float]] = []
+        for i in range(0, len(texts), batch_size):
+            batch_texts = texts[i:i + batch_size]
+            batch_vectors: list[list[float]] = await self.embedding_client.aembed_documents(batch_texts)
+            vectors.extend(batch_vectors)
+
+        # 保存到qdrant库
+        await self.metric_qdrant_repo.insert_metric_vectors(ids, payloads, vectors)
