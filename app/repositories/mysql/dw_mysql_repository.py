@@ -16,3 +16,12 @@ class DWMysqlRepository:
             sql = f"select distinct {column_name} from {table_name} limit {limit}"
         result = await self.session.execute(text(sql))
         return result.scalars().all()  # [row, row] => [val, val]
+
+    # 查询数据库的信息（名称和版本）
+    async def get_db_info(self)->dict[str, str]:
+        name = self.session.bind.dialect.name
+        result = await self.session.execute(text("select version()"))
+        # version = result.scalars().all()[0]  # [row] => [val]
+        version:str = result.scalar()
+
+        return {"dialect": name, "version": version}

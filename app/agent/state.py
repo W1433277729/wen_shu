@@ -27,6 +27,17 @@ class MetricInfoState(TypedDict):
     relevant_columns: list[str]
     alias: list[str]
 
+# 当前日期时间的状态信息
+class DateInfoState(TypedDict):
+    date: str # 年月日
+    weekday: str # 星期
+    quarter: str # 季度  Q1-Q4
+
+# 数据库信息
+class DBInfoState(TypedDict):
+    version: str # 版本号
+    dialect: str # 数据库名称
+
 # 保存一些可变状态数据
 class DataAgentState(TypedDict):
     query: str # 用户提问
@@ -38,3 +49,5 @@ class DataAgentState(TypedDict):
     recall_values: list[ValueInfoES] # 召回的字段值信息列表
     table_infos: list[TableInfoState]  # 带字段信息列表的表信息列表
     metric_infos: list[MetricInfoState] # 指标信息列表
+    date_info: DateInfoState # 日期信息状态
+    db_info: DBInfoState # 数据库信息状态
