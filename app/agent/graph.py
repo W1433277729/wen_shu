@@ -103,7 +103,7 @@ async def test():
             - 2025年各地区平均销售额
             - 各个地区iPhone去年卖了多少钱
             """
-            state = DataAgentState(query="华北地区销售总额")
+            state = DataAgentState(query="华北地区销售总额", fail_count=0)
             # 创建上下文对象
             context = DataAgentContext(
                 dw_mysql_repo=DWMysqlRepository(dw_session),
