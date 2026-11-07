@@ -9,8 +9,13 @@ from app.agent.state import DataAgentState
 from app.core.log import logger
 from app.prompt.prompt_loader import load_prompt
 
+MAX_FAIL_COUNT=5
 
 async def correct_sql(state: DataAgentState, runtime: Runtime[DataAgentContext]):
+    # 判断失败次数是否已经达到最大值，如果达到抛出错误
+    if state["fail_count"] == MAX_FAIL_COUNT:
+        raise Exception("校正SQL失败：已经达到最大失败次数")
+
     # 自定义数据输出
     runtime.stream_writer("校正SQL")
 

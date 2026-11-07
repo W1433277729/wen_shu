@@ -29,7 +29,7 @@ class DWMysqlRepository:
     # 校验SQL语法
     async def validate_sql(self, sql: str):
         await self.session.execute(text(f"explain {sql}"))
-        # raise Exception("字段名可能有问题")
+        raise Exception("字段名可能有问题")
 
     # 执行SQL
     async def execute_sql(self, sql:str)->list:
