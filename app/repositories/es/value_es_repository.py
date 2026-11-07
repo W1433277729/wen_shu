@@ -60,3 +60,19 @@ class ValueESRepository:
             await self.client.bulk(
                 operations=operations,
             )
+
+    # 搜索
+    async def search(self, keyword:str)->list[ValueInfoES]:
+        # 查询
+        result = await self.client.search(
+            index=self.index_name,
+            query={
+                "match": {  # 分词匹配
+                    "value": keyword
+                }
+            },
+        )
+        # print(result)
+        # print(result["hits"]["hits"][0]["_source"])
+
+        return [ValueInfoES(**item["_source"]) for item in result["hits"]["hits"]]

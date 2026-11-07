@@ -1,6 +1,8 @@
 from typing import TypedDict
 
+from app.models.es.value_info_es import ValueInfoES
 from app.models.qdrant.column_info_qdrant import ColumnInfoQdrant
+from app.models.qdrant.metric_info_qdrant import MetricInfoQdrant
 
 
 # 保存一些可变状态数据
@@ -10,3 +12,5 @@ class DataAgentState(TypedDict):
     sql: str # 生成的SQL
     error: str # 校验SQL失败的错误信息
     recall_columns: list[ColumnInfoQdrant] # 召回的字段信息列表
+    recall_metrics: list[MetricInfoQdrant] # 召回的指标信息列表
+    recall_values: list[ValueInfoES] # 召回的字段值信息列表
