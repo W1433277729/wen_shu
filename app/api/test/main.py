@@ -1,12 +1,17 @@
 import asyncio
+from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.params import Depends
 from pydantic import BaseModel
 from starlette.responses import StreamingResponse
 
 from app.api.test.order_router import order_router
 from app.api.test.product_router import product_router
+from app.clients.es_client_manager import es_client_manager
+from app.models.es.value_info_es import ValueInfoES
+from app.repositories.es.value_es_repository import ValueESRepository
 
 # 技术点1: 处理不同类型的请求
 # 技术点2：获取不同类型的参数
@@ -17,8 +22,54 @@ from app.api.test.product_router import product_router
 # 技术点7：依赖注入
 
 
+"""
+技术点5：生命周期
+"""
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("在应用启动时执行一次，一般用来做一次性的初始化工作，比如：初始化客户端")
+    es_client_manager.init_client()
+    yield
+    print("在应用结束前执行一次，一般用来做一些收尾的工作，比如：关闭客户端")
+    await es_client_manager.close()
+
 # 创建应用对象
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
+
+
+# 技术点7：依赖注入
+# 通用理解：将当前模块依赖的对象通过参数注入到当前模块中来
+# FastAPI的依赖注入：将路由函数需要的对象通过函数的形参注入进来（自动注入）
+# FastAPI的依赖注入参数：默认值是Depends的对象， 指定用于返回依赖对象的函数
+
+# 接口： 根据关键词参数来搜索匹配的字段值信息列表
+
+# 返回依赖对象的函数  => 每次路由函数处理请求时执行
+def get_value_es_repo():
+    print("get_value_es_repo()")
+    return ValueESRepository(es_client_manager.client)
+
+@app.get("/value_infos")
+async def search_value_infos(keyword: str, value_es_repo: ValueESRepository=Depends(get_value_es_repo)):
+
+    print("处理对/value_infos的get请求")
+    value_infos:list[ValueInfoES] = await value_es_repo.search(keyword)
+
+    return {"data": value_infos}
+
+
+
+"""
+测试6：中间件
+"""
+@app.middleware("http")
+async def middleware_fun(request: Request, call_next):
+    print("在路由函数处理请求前执行")  # 为所有请求创建请求id并保存到 context对象中
+    # 调用下一个中间件或者目标路由，得到响应对象
+    response = await call_next(request)
+    print("在路由函数处理请求后执行")
+    # 返回响应对象
+    return response
 
 # 技术点4：SSE流式响应
 
