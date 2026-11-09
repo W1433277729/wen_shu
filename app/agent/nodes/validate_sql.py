@@ -11,7 +11,7 @@ async def validate_sql(state: DataAgentState, runtime: Runtime[DataAgentContext]
 
 
     # 自定义数据输出
-    runtime.stream_writer("校验SQL")
+    runtime.stream_writer({"stage": "校验SQL"})
 
     try:
         sql = state["sql"]

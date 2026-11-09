@@ -17,7 +17,7 @@ async def correct_sql(state: DataAgentState, runtime: Runtime[DataAgentContext])
         raise Exception("校正SQL失败：已经达到最大失败次数")
 
     # 自定义数据输出
-    runtime.stream_writer("校正SQL")
+    runtime.stream_writer({"stage": "校正SQL"})
 
     try:
         query = state["query"]

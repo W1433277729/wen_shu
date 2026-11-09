@@ -17,7 +17,7 @@ from app.prompt.prompt_loader import load_prompt
 """
 async def filter_table(state: DataAgentState, runtime: Runtime[DataAgentContext]):
     # 自定义数据输出
-    runtime.stream_writer("过滤表和字段")
+    runtime.stream_writer({"stage": "过滤表和字段"})
 
     try:
         table_infos = state["table_infos"]

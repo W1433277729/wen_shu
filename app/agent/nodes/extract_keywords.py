@@ -8,7 +8,7 @@ from app.core.log import logger
 # 利用jieba库对query进行字面的关键词提取
 async def extract_keywords(state: DataAgentState, runtime: Runtime[DataAgentContext]):
     # 自定义数据输出
-    runtime.stream_writer("提取关键词")
+    runtime.stream_writer({"stage": "提取关键词"})
 
     try:
         query = state["query"]
