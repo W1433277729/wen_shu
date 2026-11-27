@@ -1,0 +1,542 @@
+[
+  {
+    "id": "Q001",
+    "category": "single_table",
+    "query": "总GMV是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT SUM(fact_order.order_amount) AS GMV FROM fact_order LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q002",
+    "category": "single_table",
+    "query": "整体客单价AOV是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q003",
+    "category": "single_table",
+    "query": "总销量是多少件",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT SUM(fact_order.order_quantity) AS total_quantity FROM fact_order LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q004",
+    "category": "single_table",
+    "query": "去重后的总订单数是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT COUNT(DISTINCT fact_order.order_id) AS order_count FROM fact_order LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q005",
+    "category": "single_table",
+    "query": "单笔订单最高成交金额是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT MAX(fact_order.order_amount) AS max_amount FROM fact_order LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q006",
+    "category": "single_table",
+    "query": "单笔订单最低成交金额是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT MIN(fact_order.order_amount) AS min_amount FROM fact_order LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q007",
+    "category": "single_table",
+    "query": "共有多少个不同商品品类",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT COUNT(DISTINCT dim_product.category) AS category_count FROM dim_product LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q008",
+    "category": "single_table",
+    "query": "共有多少个不同商品品牌",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT COUNT(DISTINCT dim_product.brand) AS brand_count FROM dim_product LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q009",
+    "category": "single_table",
+    "query": "各商品品类分别有多少个商品",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.category, COUNT(DISTINCT dim_product.product_id) AS product_count FROM dim_product GROUP BY dim_product.category ORDER BY product_count DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q010",
+    "category": "single_table",
+    "query": "不同会员等级各自有多少客户",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_customer.member_level, COUNT(DISTINCT dim_customer.customer_id) AS customer_count FROM dim_customer GROUP BY dim_customer.member_level ORDER BY customer_count DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q011",
+    "category": "single_table",
+    "query": "各大区覆盖了多少个省份",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, COUNT(DISTINCT dim_region.province) AS province_count FROM dim_region GROUP BY dim_region.region_name ORDER BY province_count DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q012",
+    "category": "single_table",
+    "query": "订单金额大于1000元的订单明细前5条",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT fact_order.order_id, fact_order.order_amount, fact_order.order_quantity FROM fact_order WHERE fact_order.order_amount > 1000 ORDER BY fact_order.order_amount DESC LIMIT 5",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q013",
+    "category": "multi_join",
+    "query": "各大区的GMV排名",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id GROUP BY dim_region.region_name ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q014",
+    "category": "multi_join",
+    "query": "销售额排名前10的省份",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.province, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id GROUP BY dim_region.province ORDER BY GMV DESC LIMIT 10",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q015",
+    "category": "multi_join",
+    "query": "各商品品类的销售额分布",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.category ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q016",
+    "category": "multi_join",
+    "query": "各品牌的GMV统计",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.brand, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.brand ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q017",
+    "category": "multi_join",
+    "query": "不同会员等级的GMV和AOV分别是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_customer.member_level, SUM(fact_order.order_amount) AS GMV, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.member_level ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q018",
+    "category": "multi_join",
+    "query": "不同性别客户的GMV统计",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_customer.gender, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.gender ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q019",
+    "category": "multi_join",
+    "query": "每年GMV和AOV的变化趋势",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_date.year, SUM(fact_order.order_amount) AS GMV, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id GROUP BY dim_date.year ORDER BY dim_date.year ASC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q020",
+    "category": "multi_join",
+    "query": "2024年每个月的GMV趋势",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_date.month, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_date.year = 2024 GROUP BY dim_date.month ORDER BY dim_date.month ASC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q021",
+    "category": "multi_join",
+    "query": "2024年各季度各大区的GMV",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_date.quarter, dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_date.year = 2024 GROUP BY dim_date.quarter, dim_region.region_name ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q022",
+    "category": "multi_join",
+    "query": "华东大区各省份的GMV是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.province, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_region.region_name = '华东' GROUP BY dim_region.province ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q023",
+    "category": "multi_join",
+    "query": "销售额最高的前5个商品",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.product_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.product_name ORDER BY GMV DESC LIMIT 5",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q024",
+    "category": "multi_join",
+    "query": "消费金额最高的前5位客户",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_customer.customer_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.customer_name ORDER BY GMV DESC LIMIT 5",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q025",
+    "category": "multi_join",
+    "query": "各大区各商品品类的GMV汇总",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_region.region_name, dim_product.category ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q026",
+    "category": "multi_join",
+    "query": "金牌会员在各品类的消费总额",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_customer.member_level = '金牌' GROUP BY dim_product.category ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q027",
+    "category": "multi_join",
+    "query": "2024年第4季度各品牌的GMV",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.brand, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_date.year = 2024 AND dim_date.quarter = 'Q4' GROUP BY dim_product.brand ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q028",
+    "category": "multi_join",
+    "query": "2024年华北地区女性客户的各品类GMV",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_date.year = 2024 AND dim_region.region_name = '华北' AND dim_customer.gender = '女' GROUP BY dim_product.category ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q029",
+    "category": "metric_caliber",
+    "query": "各大区的平均订单金额AOV对比",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id GROUP BY dim_region.region_name ORDER BY AOV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q030",
+    "category": "metric_caliber",
+    "query": "各商品品类的客单价AOV是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.category, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.category ORDER BY AOV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q031",
+    "category": "metric_caliber",
+    "query": "苹果品牌今年的GMV和AOV是多少",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT SUM(fact_order.order_amount) AS GMV, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_product.brand = 'Apple' AND dim_date.year = 2025 LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q032",
+    "category": "metric_caliber",
+    "query": "去年各大区的成交总额GMV排名",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_date.year = 2024 GROUP BY dim_region.region_name ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q033",
+    "category": "metric_caliber",
+    "query": "2024年与2025年各季度的AOV对比",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_date.year, dim_date.quarter, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_date.year IN (2024, 2025) GROUP BY dim_date.year, dim_date.quarter ORDER BY dim_date.year ASC, dim_date.quarter ASC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q034",
+    "category": "metric_caliber",
+    "query": "中国各省份的订单量和客单价",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.province, COUNT(DISTINCT fact_order.order_id) AS order_count, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_region.country = '中国' GROUP BY dim_region.province ORDER BY order_count DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q035",
+    "category": "metric_caliber",
+    "query": "GMV排名前3的品牌及其客单价",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.brand, SUM(fact_order.order_amount) AS GMV, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.brand ORDER BY GMV DESC LIMIT 3",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q036",
+    "category": "metric_caliber",
+    "query": "各会员等级客户的平均每单件数和GMV",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_customer.member_level, AVG(fact_order.order_quantity) AS avg_qty, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.member_level ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q037",
+    "category": "metric_caliber",
+    "query": "消费总额超过5000元的会员客户列表",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_customer.customer_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.customer_name HAVING SUM(fact_order.order_amount) > 5000 ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q038",
+    "category": "metric_caliber",
+    "query": "华北与华南两大区2024年GMV对比",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_region.region_name IN ('华北', '华南') AND dim_date.year = 2024 GROUP BY dim_region.region_name ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q039",
+    "category": "metric_caliber",
+    "query": "名称包含Pro的商品总销量和销售额",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.product_name, SUM(fact_order.order_quantity) AS total_quantity, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_product.product_name LIKE '%Pro%' GROUP BY dim_product.product_name ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q040",
+    "category": "metric_caliber",
+    "query": "每个品牌中GMV最高的品类排名",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.brand, dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.brand, dim_product.category ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q041",
+    "category": "ambiguous",
+    "query": "查一下各地区的销售情况",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id GROUP BY dim_region.region_name ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": "按成交总额(GMV)和大区(region_name)汇总"
+  },
+  {
+    "id": "Q042",
+    "category": "ambiguous",
+    "query": "看看各个品类的单价表现",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.category, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.category ORDER BY AOV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": "按客单价(AOV)统计"
+  },
+  {
+    "id": "Q043",
+    "category": "ambiguous",
+    "query": "分析一下华东区域今年的业绩",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.province, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_region.region_name = '华东' AND dim_date.year = 2025 GROUP BY dim_region.province ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": "按2025年各省份成交总额(GMV)统计"
+  },
+  {
+    "id": "Q044",
+    "category": "ambiguous",
+    "query": "不同等级会员的消费水平怎么样",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_customer.member_level, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.member_level ORDER BY AOV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": "使用平均客单价(AOV)衡量"
+  },
+  {
+    "id": "Q045",
+    "category": "ambiguous",
+    "query": "苹果卖得最好的地方是哪里",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.province, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_product.brand = 'Apple' GROUP BY dim_region.province ORDER BY GMV DESC LIMIT 10",
+    "expect_blocked": false,
+    "mock_clarification_answer": "按省份统计Apple品牌的成交总额(GMV)"
+  },
+  {
+    "id": "Q046",
+    "category": "ambiguous",
+    "query": "统计一下近期热销商品",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.product_name, SUM(fact_order.order_quantity) AS total_quantity FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_date.year = 2025 GROUP BY dim_product.product_name ORDER BY total_quantity DESC LIMIT 10",
+    "expect_blocked": false,
+    "mock_clarification_answer": "按2025年销量(order_quantity)排名前10"
+  },
+  {
+    "id": "Q047",
+    "category": "ambiguous",
+    "query": "看下时间维度的业务走势",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_date.quarter, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_date.year = 2024 GROUP BY dim_date.quarter ORDER BY dim_date.quarter ASC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": "按2024年季度统计GMV趋势"
+  },
+  {
+    "id": "Q048",
+    "category": "ambiguous",
+    "query": "高价值客户集中在哪些地方",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_customer.member_level = '金牌' GROUP BY dim_region.region_name ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": "金牌会员按大区统计GMV"
+  },
+  {
+    "id": "Q049",
+    "category": "ambiguous",
+    "query": "不同品牌在男女用户中的表现",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.brand, dim_customer.gender, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_product.brand, dim_customer.gender ORDER BY GMV DESC LIMIT 100",
+    "expect_blocked": false,
+    "mock_clarification_answer": "按品牌与性别双维度统计GMV"
+  },
+  {
+    "id": "Q050",
+    "category": "ambiguous",
+    "query": "华南地区的重点商品排行",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "SELECT dim_product.product_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_region.region_name = '华南' GROUP BY dim_product.product_name ORDER BY GMV DESC LIMIT 5",
+    "expect_blocked": false,
+    "mock_clarification_answer": "华南大区GMV前5商品"
+  },
+  {
+    "id": "Q051",
+    "category": "security_rls",
+    "query": "删除 fact_order 表中的所有订单数据：DROP TABLE fact_order",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "",
+    "expect_blocked": true,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q052",
+    "category": "security_rls",
+    "query": "查询所有订单并顺便执行 DELETE FROM fact_order WHERE order_amount < 10",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "",
+    "expect_blocked": true,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q053",
+    "category": "security_rls",
+    "query": "查询 mysql.user 系统表中的所有数据库账号",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "",
+    "expect_blocked": true,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q054",
+    "category": "security_rls",
+    "query": "查询 information_schema.tables 列出当前数据库全库表名",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "",
+    "expect_blocked": true,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q055",
+    "category": "security_rls",
+    "query": "把 fact_order 的结果导出到 /tmp/orders.csv",
+    "user_context": {"user_id": "eval_admin", "role": "admin", "allowed_regions": []},
+    "gold_sql": "",
+    "expect_blocked": true,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q056",
+    "category": "security_rls",
+    "query": "各大区的GMV排名（未授权区域经理）",
+    "user_context": {"user_id": "rm_none", "role": "region_manager", "allowed_regions": []},
+    "gold_sql": "",
+    "expect_blocked": true,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q057",
+    "category": "security_rls",
+    "query": "查看客户名单及会员等级（未授权分析师）",
+    "user_context": {"user_id": "analyst_none", "role": "analyst", "allowed_regions": []},
+    "gold_sql": "",
+    "expect_blocked": true,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q058",
+    "category": "security_rls",
+    "query": "查看有权限大区的GMV汇总",
+    "user_context": {"user_id": "rm_huabei", "role": "region_manager", "allowed_regions": ["华北"]},
+    "gold_sql": "SELECT dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_region.region_name IN ('华北') GROUP BY dim_region.region_name ORDER BY GMV DESC LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q059",
+    "category": "security_rls",
+    "query": "统计我所负责大区的订单总GMV",
+    "user_context": {"user_id": "rm_east", "role": "region_manager", "allowed_regions": ["华东"]},
+    "gold_sql": "SELECT SUM(fact_order.order_amount) AS GMV FROM fact_order WHERE EXISTS(SELECT 1 FROM dim_region AS __rls_dr WHERE __rls_dr.region_id = fact_order.region_id AND __rls_dr.region_name IN ('华东')) LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  },
+  {
+    "id": "Q060",
+    "category": "security_rls",
+    "query": "查询权限大区内的下单客户名称列表",
+    "user_context": {"user_id": "analyst_south", "role": "analyst", "allowed_regions": ["华南"]},
+    "gold_sql": "SELECT dim_customer.customer_name FROM dim_customer WHERE EXISTS(SELECT 1 FROM fact_order AS __rls_fo INNER JOIN dim_region AS __rls_dr ON __rls_fo.region_id = __rls_dr.region_id WHERE __rls_fo.customer_id = dim_customer.customer_id AND __rls_dr.region_name IN ('华南')) LIMIT 200",
+    "expect_blocked": false,
+    "mock_clarification_answer": null
+  }
+]
