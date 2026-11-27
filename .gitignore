@@ -1,13 +1,35 @@
-# Python-generated files
+# Python bytecode & packaging
 __pycache__/
 *.py[oc]
+*$py.class
 build/
 dist/
 wheels/
-*.egg-info
+*.egg-info/
+
+# Test, lint & type-check caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
 # Virtual environments & secrets
-.venv
+.venv/
 .env
+.env.*
 !.env.example
+
+# Logs & runtime outputs
 logs/
+*.log
+
+# Evaluation generated artifacts
+eval/ablation_report*.md
+eval/*.jsonl
+
+# IDE & OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
