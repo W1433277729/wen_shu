@@ -4,7 +4,7 @@ logging:
     enable: true
     level: INFO
     path: logs
-    rotation: "1 KB"
+    rotation: "50 MB"
     retention: "7 days"
   console:
     enable: true
@@ -15,7 +15,7 @@ db_meta:
   host: localhost
   port: 3306
   user: atguigu
-  password: Atguigu.123
+  password: ""
   database: meta2
 
 # 数据库dw的配置
@@ -23,7 +23,7 @@ db_dw:
   host: localhost
   port: 3306
   user: atguigu
-  password: Atguigu.123
+  password: ""
   database: dw2
 
 # qdrant的配置
@@ -46,5 +46,12 @@ es:
 
 # llm的配置
 llm:
-  model_name: deepseek-chat
-  api_key: sk-4da3f1634c1145caa0b0d7624068757d
+  strong_model: qwen3.7-plus
+  fast_model: qwen-turbo
+  model_provider: openai
+  base_url: ""
+  api_key: ""
+  temperature: 0.0
+  sql_model: null
+  sql_base_url: null
+  sql_api_key: null

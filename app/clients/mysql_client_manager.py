@@ -17,7 +17,7 @@ class MysqlClientManager:
         self.session_factory:Optional[async_sessionmaker] = None
 
     def _get_url(self):
-        return f"mysql+asyncmy://{self.config.user}:{self.config.password}@{self.config.host}/{self.config.database}?charset=utf8mb4"
+        return f"mysql+asyncmy://{self.config.user}:{self.config.password}@{self.config.host}:{self.config.port}/{self.config.database}?charset=utf8mb4"
 
     # 初始化客户端
     def init_client(self):
@@ -25,6 +25,7 @@ class MysqlClientManager:
             self._get_url(),
             pool_size=10, # 连接池的大小，初始化创建的常驻连接数 默认是5
             max_overflow=5, # 最大临时连接数，默认是10
+            pool_pre_ping=True,
             # 获取连接时，首先返回常驻连接，如果常驻连接用满了，创建临时连接返回，如果临时连接用满了， 进入等待
             # 在等待期内，有常驻连接返回，返回它，如果有临时连接释放，创建临时连接返回
         )

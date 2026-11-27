@@ -4,6 +4,7 @@
 # 指定文件的有效期，过了自动删除
 # 记录当前日志输出是哪个请求的，记录请求id
 import asyncio
+from pathlib import Path
 import sys
 import uuid
 
@@ -41,8 +42,10 @@ if app_config.logging.console.enable:
     )
 # 添加日志文件输出的配置
 if app_config.logging.file.enable:
+    _log_file = Path(__file__).parents[2] / app_config.logging.file.path / "app.log"
+    _log_file.parent.mkdir(parents=True, exist_ok=True)
     logger.add(
-        "logs/app.log",  # 日志文件相对路径
+        _log_file,  # 基于项目根目录的绝对路径
         level=app_config.logging.file.level,  # 日志输出的级别
         format=log_format,  # 输出格式
         rotation=app_config.logging.file.rotation, # 文件的最大大小
