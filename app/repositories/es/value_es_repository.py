@@ -1,5 +1,6 @@
 from elasticsearch import AsyncElasticsearch
 
+from app.conf.app_config import app_config
 from app.models.es.value_info_es import ValueInfoES
 
 """
@@ -8,7 +9,7 @@ from app.models.es.value_info_es import ValueInfoES
 
 
 class ValueESRepository:
-    index_name = "data-agent_value_index2"
+    index_name = app_config.es.index_name
     mappings = {
         "dynamic": False,
         "properties": {

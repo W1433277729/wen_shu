@@ -193,18 +193,45 @@ tables:
         alias: [ 销售额, 订单金额, 收入 ]
         sync: false
 
+# 表间显式关联关系（供 L2 语义层编译器 BFS 寻路使用）
+joins:
+  - left_table: fact_order
+    left_column: region_id
+    right_table: dim_region
+    right_column: region_id
+    join_type: LEFT
+  - left_table: fact_order
+    left_column: customer_id
+    right_table: dim_customer
+    right_column: customer_id
+    join_type: LEFT
+  - left_table: fact_order
+    left_column: product_id
+    right_table: dim_product
+    right_column: product_id
+    join_type: LEFT
+  - left_table: fact_order
+    left_column: date_id
+    right_table: dim_date
+    right_column: date_id
+    join_type: LEFT
+
 # 需要同步到meta库的指标信息
 # 指标信息 =》保存到metric_info表
 # metric_info的id和column_info的id => 保存到column_metric表中
 metrics:
   - name: GMV
-    description: "全称Gross Merchandise Value，表示所有订单的成交金额总和。计算公式：SUM(order_amount)"
+    description: "全称Gross Merchandise Value，表示所有订单的成交金额总和。计算公式：SUM(fact_order.order_amount)"
+    formula: "SUM(fact_order.order_amount)"
+    default_time_column: "dim_date.date_id"
     relevant_columns:
       - fact_order.order_amount
-    alias: [ 成交总额, 订单总额 ]
+    alias: [ 成交总额, 订单总额, 销售额 ]
   - name: AOV
-    description: "全称Average Order Value，表示所有订单的成交金额平均值。计算公式：SUM(order_amount)/SUM(order_quantity)"
+    description: "全称Average Order Value，表示所有订单的成交金额平均值。计算公式：SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0)"
+    formula: "SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0)"
+    default_time_column: "dim_date.date_id"
     relevant_columns:
       - fact_order.order_amount
       - fact_order.order_quantity
-    alias: [ 平均单价, 平均订单金额 ]
+    alias: [ 平均单价, 平均订单金额, 客单价 ]

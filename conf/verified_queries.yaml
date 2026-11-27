@@ -1,0 +1,81 @@
+# 黄金问答库初始化语料（覆盖 dw2 核心业务场景）
+verified_queries:
+  - query: "总GMV是多少"
+    sql: "SELECT SUM(fact_order.order_amount) AS GMV FROM fact_order LIMIT 1"
+    description: "全局总成交金额（GMV）汇总"
+
+  - query: "整体客单价AOV是多少"
+    sql: "SELECT SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LIMIT 1"
+    description: "全局平均订单金额（AOV）汇总"
+
+  - query: "总销量和总订单数分别是多少"
+    sql: "SELECT SUM(fact_order.order_quantity) AS total_quantity, COUNT(DISTINCT fact_order.order_id) AS order_count FROM fact_order LIMIT 1"
+    description: "全局商品购买总件数与去重订单总数"
+
+  - query: "各大区的GMV排名"
+    sql: "SELECT dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id GROUP BY dim_region.region_name ORDER BY GMV DESC LIMIT 100"
+    description: "按大区维度统计 GMV 并降序排列"
+
+  - query: "各大区的平均订单金额AOV对比"
+    sql: "SELECT dim_region.region_name, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id GROUP BY dim_region.region_name ORDER BY AOV DESC LIMIT 100"
+    description: "按大区维度对比客单价 AOV"
+
+  - query: "销售额排名前10的省份"
+    sql: "SELECT dim_region.province, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id GROUP BY dim_region.province ORDER BY GMV DESC LIMIT 10"
+    description: "按省份汇总 GMV 并取 Top 10"
+
+  - query: "各商品品类的销售额分布"
+    sql: "SELECT dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.category ORDER BY GMV DESC LIMIT 100"
+    description: "按商品品类维度统计 GMV"
+
+  - query: "各品牌的销量和GMV统计"
+    sql: "SELECT dim_product.brand, SUM(fact_order.order_quantity) AS total_quantity, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.brand ORDER BY GMV DESC LIMIT 100"
+    description: "按品牌维度统计购买件数与 GMV"
+
+  - query: "不同会员等级的GMV和AOV分别是多少"
+    sql: "SELECT dim_customer.member_level, SUM(fact_order.order_amount) AS GMV, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.member_level ORDER BY GMV DESC LIMIT 100"
+    description: "按客户会员等级分析 GMV 与 AOV"
+
+  - query: "不同性别客户的购买数量和订单金额"
+    sql: "SELECT dim_customer.gender, SUM(fact_order.order_quantity) AS total_quantity, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.gender ORDER BY GMV DESC LIMIT 100"
+    description: "按客户性别统计总销量与总成交金额"
+
+  - query: "每年GMV和AOV的变化趋势"
+    sql: "SELECT dim_date.year, SUM(fact_order.order_amount) AS GMV, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id GROUP BY dim_date.year ORDER BY dim_date.year ASC LIMIT 100"
+    description: "按年份统计 GMV 与 AOV 年度趋势"
+
+  - query: "2024年每个月的GMV趋势"
+    sql: "SELECT dim_date.month, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id WHERE dim_date.year = 2024 GROUP BY dim_date.month ORDER BY dim_date.month ASC LIMIT 100"
+    description: "2024 年各月度 GMV 走势"
+
+  - query: "2024年各季度各大区的GMV"
+    sql: "SELECT dim_date.quarter, dim_region.region_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_date.year = 2024 GROUP BY dim_date.quarter, dim_region.region_name ORDER BY dim_date.quarter ASC, GMV DESC LIMIT 100"
+    description: "2024 年分季度、分大区 GMV 交叉统计"
+
+  - query: "华东大区各省份的GMV是多少"
+    sql: "SELECT dim_region.province, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_region.region_name = '华东' GROUP BY dim_region.province ORDER BY GMV DESC LIMIT 100"
+    description: "华东大区内各省份 GMV 统计"
+
+  - query: "销售额最高的前10个商品"
+    sql: "SELECT dim_product.product_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_product.product_name ORDER BY GMV DESC LIMIT 10"
+    description: "商品销售额 GMV Top 10 排行"
+
+  - query: "消费金额最高的前10位客户"
+    sql: "SELECT dim_customer.customer_name, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id GROUP BY dim_customer.customer_name ORDER BY GMV DESC LIMIT 10"
+    description: "客户消费总额 GMV Top 10 排行"
+
+  - query: "各大区各商品品类的GMV汇总"
+    sql: "SELECT dim_region.region_name, dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id GROUP BY dim_region.region_name, dim_product.category ORDER BY dim_region.region_name ASC, GMV DESC LIMIT 100"
+    description: "大区与商品品类双维度 GMV 交叉汇总"
+
+  - query: "金牌会员在各品类的消费总额"
+    sql: "SELECT dim_product.category, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_customer ON fact_order.customer_id = dim_customer.customer_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_customer.member_level = '金牌' GROUP BY dim_product.category ORDER BY GMV DESC LIMIT 100"
+    description: "金牌会员在不同商品品类的 GMV 分布"
+
+  - query: "中国各省份的订单量和客单价"
+    sql: "SELECT dim_region.province, COUNT(DISTINCT fact_order.order_id) AS order_count, SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0) AS AOV FROM fact_order LEFT JOIN dim_region ON fact_order.region_id = dim_region.region_id WHERE dim_region.country = '中国' GROUP BY dim_region.province ORDER BY order_count DESC LIMIT 100"
+    description: "中国区各省份订单量与客单价 AOV"
+
+  - query: "2024年第4季度各品牌的销量和销售额"
+    sql: "SELECT dim_product.brand, SUM(fact_order.order_quantity) AS total_quantity, SUM(fact_order.order_amount) AS GMV FROM fact_order LEFT JOIN dim_date ON fact_order.date_id = dim_date.date_id LEFT JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_date.year = 2024 AND dim_date.quarter = 'Q4' GROUP BY dim_product.brand ORDER BY GMV DESC LIMIT 100"
+    description: "2024 年 Q4 各品牌总销量与 GMV"

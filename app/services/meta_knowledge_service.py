@@ -1,6 +1,5 @@
 import uuid
 
-from aiohttp import payload
 from langchain_huggingface import HuggingFaceEndpointEmbeddings
 
 from app.conf.meta_config import meta_config, TableConfig, MetricConfig
@@ -99,8 +98,8 @@ class MetaKnowledgeService:
                 ))
 
         # 保存到meta库
-        self.meta_mysql_repo.save_table_infos(table_infos)
-        self.meta_mysql_repo.save_column_infos(column_infos)
+        await self.meta_mysql_repo.save_table_infos(table_infos)
+        await self.meta_mysql_repo.save_column_infos(column_infos)
 
         return column_infos
 
@@ -206,8 +205,8 @@ class MetaKnowledgeService:
 
 
         # 保存到meta库
-        self.meta_mysql_repo.save_metric_infos(metric_infos)
-        self.meta_mysql_repo.save_column_metrics(column_metrics)
+        await self.meta_mysql_repo.save_metric_infos(metric_infos)
+        await self.meta_mysql_repo.save_column_metrics(column_metrics)
 
         return metric_infos
 
