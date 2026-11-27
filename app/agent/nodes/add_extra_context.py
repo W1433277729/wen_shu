@@ -8,8 +8,8 @@ from app.core.log import logger
 
 
 async def add_extra_context(state: DataAgentState, runtime: Runtime[DataAgentContext]):
-    # 自定义数据输出
-    runtime.stream_writer({"stage": "添加额外上下文"})
+    # 自定义数据输出（契约 D 统一格式）
+    runtime.stream_writer({"type": "stage", "stage": "添加额外上下文"})
 
     try:
         dw_mysql_repo = runtime.context["dw_mysql_repo"]
