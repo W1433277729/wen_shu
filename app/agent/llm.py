@@ -49,9 +49,6 @@ if any((app_config.llm.sql_model, app_config.llm.sql_base_url, app_config.llm.sq
 else:
     sql_llm = strong_llm
 
-# Backwards-compatible alias until Wave 2B finishes migrating all nodes.
-llm = strong_llm
-
 if __name__ == '__main__':
     result = strong_llm.invoke("你是什么模型？")
     print(result.content)
