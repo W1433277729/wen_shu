@@ -9,7 +9,7 @@
 
 ### 1. 复用中台公共底座：离线增量治理 + 在线多轮状态机双链路解耦
 
-- **解决什么问题**：商业化数据中台以客户内网**私有化交付**为主，既要让耗时的离线元数据同步不阻塞在线低延迟问数，又要严格控制客户的 GPU 显存与中间件运维数量。因此 NL2SQL 与同平台的知识库 RAG **共用同一套公共 AI 底座**（`FastAPI + LangGraph`、`Milvus + BGE-M3`、`Redis`、`Langfuse`、`统一 IAM 网关`），并直接复用中台既有的 `MySQL 元数据中心`、`ES 资产检索底座` 与 `StarRocks/Doris/ClickHouse` OLAP 引擎，不给客户额外堆叠冗余中间件。
+- **解决什么问题**：商业化数据中台以客户内网**私有化交付**为主，既要让耗时的离线元数据同步不阻塞在线低延迟问数，又要严格控制客户的 GPU 显存与中间件运维数量。因此 NL2SQL 与同平台的知识库 RAG、数据集成 ETL-Agent **共用同一套公共 AI 底座**（`FastAPI + LangGraph`、`中台公共 MySQL + Redis`、`统一多协议模型路由与租户 RPM/Token 守卫`、`Prometheus + Langfuse`、`统一 IAM 网关`），并与 RAG 共享 `Milvus + BGE-M3`，直接复用中台既有的 `ES 资产检索底座` 与 `StarRocks/Doris/ClickHouse` OLAP 引擎，不给客户额外堆叠冗余中间件。
 
 - **平台角色协作与模块职责边界（面试必清）**：
   - **角色三侧分工**（避免说“四类人都在用自然语言问数”）：
@@ -37,10 +37,10 @@
     2. **只读运行上下文 `DataAgentContext`（不可序列化，不入 Redis）**：存放本次请求所需的外部客户端与工具句柄——OLAP 查询适配器、MySQL Meta 仓储、Milvus/ES/Redis 客户端、BGE-M3 Embedding 客户端、以及 `FeatureFlags` 特性开关。
   - **为什么必须拆成 State 和 Context 两份？** 因为人机澄清触发 `interrupt()` 时，LangGraph 要把整个 State 序列化存进 Redis；数据库连接、HTTP 客户端这类对象没法序列化，必须放在 Context 里，恢复执行（`resume`）时由后端重新组装注入。
 
-- **对话历史“冷热分层”（与同平台 RAG 统一 Copilot 会话底座）**：
-  - **热态运行引擎（Redis Checkpointer）**：存当前活跃会话的 `DataAgentState` 快照、`clarify_intent` 挂起断点、最近几轮滑动窗口与上一轮 `SemanticDSL`（带 TTL 如 24h-7d 自动过期释放内存），支撑多 Worker 毫秒级读写与跨实例断点恢复；
-  - **冷态持久化历史（MongoDB，与 RAG 共用）**：统一 Copilot 侧边栏聊天窗口里会混排 RAG 消息（文档 Chunk 引用、页码）和 NL2SQL 消息（SQL、`caliber` 口径、表格样本、ECharts JSON、反馈记录），由文档型数据库 **MongoDB** 异步持久化存全量异构历史会话（与高频元数据 MySQL Meta 读写隔离）；
-  - **冷热回源兜底**：用户翻开 10 天前的老会话继续追问时，若 Redis 热态已过期，入口按 `thread_id` 自动从 MongoDB 回源最近几轮摘要与上一轮 `SemanticDSL` 预热重建上下文，实现无缝续聊。
+- **对话历史与 Checkpointer“冷热分层”（全中台统一短期 Redis + 长期 MySQL 策略）**：
+  - **热态运行引擎（Redis Checkpointer）**：存当前活跃会话的 `DataAgentState` 快照、`clarify_intent` 挂起断点、最近几轮滑动窗口与上一轮 `SemanticDSL`（带滑动 TTL 如 24h–7d 自动过期释放内存），支撑多 Worker 毫秒级读写与跨实例断点恢复；
+  - **冷态持久化归档（中台公共 MySQL JSON 列）**：统一 Copilot 侧边栏聊天窗口里的全量历史会话（包括 SQL、`caliber` 口径、表格样本、ECharts JSON、反馈记录以及需跨天保存的长会话快照），异步持久化归档进**中台公共 MySQL** 的会话归档表（`JSON` 列存异构消息载荷，与高频元数据表分表隔离，无需客户为会话单独多运维一套数据库）；
+  - **冷热回源兜底（Cache-Aside）**：用户翻开 10 天前的老会话继续追问时，若 Redis 热态已过期，入口按 `thread_id` 自动从 MySQL 回源最近几轮摘要与上一轮 `SemanticDSL` 预热回填 Redis，实现无缝续聊。
 
 - **两条核心链路的流转逻辑**：
 
@@ -110,7 +110,7 @@ flowchart TD
   - **解法**：`Depends` 不注入已打开的 `AsyncSession`，而是注入**会话工厂（`session_factory`）**；在 `QueryService.search()` 和 `resume()` 这两个异步生成器**函数体内部**用 `async with session_factory() as session:` 包住整段 `astream` 迭代。这样只要流还在吐数据，连接就活着；无论是正常结束、用户关掉浏览器断连、还是中途抛异常，`async with` 退出时都会自动安全释放连接。
 
 - **面试深挖点**：
-  - *为什么 RAG 项目用 `/query + /stream/{session_id}` 队列模式，而 NL2SQL 用单连接 `astream`？* 属于同中台的架构演进——早期 RAG 为解耦长耗时生成采用后台任务 + 内存队列双端点模式；到 NL2SQL 侧因需原生承接 LangGraph `interrupt/resume` 断点事件流，直接演进为单连接 `astream(custom + updates)` 驱动，代码更精简且无队列竞态和流悬挂问题。
+  - *为什么早期 RAG 原型曾用 `/query + /stream/{session_id}` 队列模式，而全中台在线问答演进为单连接 `astream`？* 属于同中台的架构演进——早期 RAG 原型为解耦长耗时生成采用后台任务 + 内存队列双端点模式；后续全中台将短耗时在线问答（NL2SQL 与 RAG 在线查询）统一演进为无状态单连接 `astream(custom + updates)` 驱动，天然支持多副本部署并原生承接 LangGraph `interrupt/resume` 断点事件流；而真正跨分钟的长耗时离线任务（如 ETL 同步执行与 RAG 多模态解析入库）则统一走 Celery 异步队列 + Redis Stream SSE。
 
 ---
 
@@ -293,7 +293,7 @@ flowchart TD
 - **解决什么问题**：真实企业中台动辄数百张表、七八个业务域，全库裸搜必然串表；同时分析师 70% 的交互是连续多轮追问下钻，而且未授权表与禁查敏感列绝不能在检索阶段泄露进大模型上下文。
 
 - **多轮下钻具体怎么跑？（举例走一遍）**：
-  - 入口按 `thread_id` 先从 **Redis Checkpointer** 取出热态近几轮问答记录及上一轮结构化 `SemanticDSL`（若老会话热态已过期，则自动从与 RAG 共用的 **MongoDB** 持久化对话库回源预热）。
+  - 入口按 `thread_id` 先从 **Redis Checkpointer** 取出热态近几轮问答记录及上一轮结构化 `SemanticDSL`（若老会话热态已过期，则自动从中台公共 **MySQL** 会话归档表回源预热）。
   - **场景 A：同域 L2 增量下钻（快路径）**
     - 第 1 轮用户问：“今年华东分公司各业务线总营收是多少？” → 上一轮 L2 产出 `SemanticDSL`：`{metrics: ["总营收"], dimensions: ["dim_biz_line.line_name"], filters: [{dim_org.org_name = "华东"}, {dim_date.year = 2026}]}`；
     - 第 2 轮用户追问：“按月份拆开，按营收降序排前 5”；
@@ -542,11 +542,11 @@ flowchart TD
 | **`strong_llm`**（通用强模型） | 默认高能力底座（未单独配 `sql_llm` 时兜底复杂 SQL） | 旗舰商用模型或客户内网大参数模型 |
 | **`sql_llm`**（独立解耦端点） | 仅负责 **L3 自由 SQL（含 ReAct）** 与 **`correct_sql` 自愈修复** | 支持独立配置 `sql_model / sql_base_url / sql_api_key`，**零代码修改切换客户本地 Ollama / vLLM 托管的开源或微调小模型（如 `Qwen2.5-Coder-7B`）** |
 
-- **全链路内网零出网保障**：`fast_llm / strong_llm / sql_llm` 全部遵循标准 OpenAI 兼容协议端点解耦——对严禁任何 Schema、SQL 或结果样本出内网的强隔离客户，可将**全部推理端点**（轻量 7B-14B 作 `fast_llm` + 代码/微调 7B 作 `sql_llm` + local 模式 `BGE-M3`）统一指向客户内网 Ollama / vLLM 集群，做到 100% 全链路数据不出内网。
+- **全链路内网零出网与租户成本守卫**：`fast_llm / strong_llm / sql_llm` 全部接入中台统一的多协议模型路由层（标准 OpenAI 兼容协议 + Full Jitter 退避重试），并复用中台统一的 **Redis 租户级 RPM 限流与日 Token 预算守卫（Fail-Open）**；对严禁任何 Schema、SQL 或结果样本出内网的强隔离客户，可将**全部推理端点**（轻量 7B–14B 作 `fast_llm` + 代码/微调 7B 作 `sql_llm` + local 模式 `BGE-M3`）统一指向客户内网 Ollama / vLLM 集群，做到 100% 全链路数据不出内网。
 
-#### （2）全链路可观测与自动调用统计
+#### （2）双层全链路可观测与自动调用统计
 - **LLM 调用自动累加**：`DataAgentState` 的 `llm_call_count` 配置了累加规约器（`Annotated[int, operator.add]`），常规节点上报 `1`，ReAct 上报实际步数，LangGraph 自动汇总整链调用总次数。
-- **Langfuse 统一追踪**：与中台 RAG 共用 Langfuse，将 `thread_id / tenant_id / dataset_id / route / latency_ms / fail_count` 写入 Trace 元数据，支撑按路由层级（L1/L2/L3）监控延迟、Token 成本、EXPLAIN 纠错率与 Badcase 归因看板（未配置时静默旁路降级）。
+- **Prometheus（低基数运维指标）+ Langfuse（LLM 链路追踪）双层观测**：与中台 RAG、ETL-Agent 保持完全一致的双层可观测体系——**Prometheus** 只打 `provider / model / route / status` 等低基数枚举标签（严禁放 `tenant_id / user_id` 防止高基数打爆监控内存），支撑运维大盘延迟与成本告警；**Langfuse** 记录 `thread_id / tenant_id / dataset_id / route / latency_ms / fail_count` 单次调用明细，支撑按路由层级（L1/L2/L3）监控 EXPLAIN 纠错率与 Badcase 归因看板（未配置时静默旁路降级）。
 
 #### （3）60 题双模式自动化消融评测与 SFT 飞轮
 - **4 组消融预设对比（由 `FeatureFlags` 5 个开关一键切换，不改业务代码）**：

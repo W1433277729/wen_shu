@@ -18,7 +18,7 @@
 
 ## 1.1.1 请介绍一下问数项目的整体流程和你主要负责的内容
 
-我负责**商业化数据中台的智能问数（NL2SQL）核心后端引擎**，与知识库 RAG 共用 Copilot 入口、公共底座（`FastAPI + LangGraph`、`Milvus + BGE-M3`、`Redis`、`Langfuse`、`IAM`）及 **MongoDB 持久化会话库**，核心赋能业务分析师自助取数下钻、解放数开重复工单。
+我负责**商业化数据中台的智能问数（NL2SQL）核心后端引擎**，与中台知识库 RAG、数据集成 ETL-Agent 共用 Copilot 入口与公共底座（`FastAPI + LangGraph`、**中台公共 MySQL + Redis**、统一模型路由与租户预算守卫、`Prometheus + Langfuse`、`IAM`；并与 RAG 共享 `Milvus + BGE-M3`），核心赋能业务分析师自助取数下钻、解放数开重复工单。
 
 - **离线链路**：承接治理后的 DWS/ADS 模型契约，按唯一 ID 增量同步至 **MySQL Meta（7 张元表）**、**Milvus（BGE-M3 拆条双路向量 + 血缘黄金库）** 和 **既有 ES（低/中基数 T+1 枚举）**，支持改表/改公式血缘联动失效。
 - **在线链路**：IAM 验签 JWT → **多轮改写与主题域路由** → **L1 黄金库** → **检索前 ACL 过滤的三路并行召回与去 N+1 归并** → **精排锁键与独立澄清** → **L2 NL2DSL 编译 / L3 受控 ReAct** → **唯一安全关口（SQLGlot 护栏/分区裁剪/RLS/CLS + `EXPLAIN` 自愈）** → OLAP 只读低优执行，SSE 流式推结果、口径与图表。
@@ -29,7 +29,7 @@
 ## 1.1.2 Text2SQL 链路是如何实现的
 
 基于 **LangGraph 状态机**，分 6 大阶段：
-1. **多轮路由与 L1**：按冷热分层读会话（Redis Checkpointer 存热态断点与近几轮/`SemanticDSL`，过期自动从与 RAG 共用的 **MongoDB** 回源），同域下钻直接增量改槽；独立问句先查 L1（Redis 精确命中且过角色校验、无相对时间词直出，未命中懒向量化查 Milvus 捞 Few-Shot）。
+1. **多轮路由与 L1**：按冷热分层读会话（短期热态走 **Redis Checkpointer** 存断点与近几轮/`SemanticDSL`，过期自动从**中台公共 MySQL 会话归档表**回源预热），同域下钻直接增量改槽；独立问句先查 L1（Redis 精确命中且过角色校验、无相对时间词直出，未命中懒向量化查 Milvus 捞 Few-Shot）。
 2. **拆词与三路并发召回**：`jieba` TF-IDF + `fast_llm` 拆三组词，带前置 ACL 并发查 Milvus 列、Milvus 指标、既有 ES 枚举值。
 3. **归并、精排与独立澄清**：3 次批量 `IN` 去 N+1 补齐公式底层列、主外键与分区键并合并 ES 真实值；1 次 `fast_llm` 精排裁噪+歧义检测（代码强锁主外键/分区键）；歧义进无模型 `clarify_intent` 断点挂起，恢复零重跑。
 4. **L2 / L3 分级生成**：高频标准聚合走 **L2 NL2DSL 多方言确定性编译**；复杂窗口、同比环比、清单列表或高基数筛选降级 **L3 自由 SQL + `<= 4` 步受控只读 ReAct**。
@@ -246,7 +246,7 @@
 2. **敏感列零入 Prompt**：检索前 ACL 过滤未授权表与 `forbidden` 禁查列，且严禁抽 `examples`；
 3. **全链路脱敏**：`masked` 列样例打码存、执行前 AST 投影脱敏（CLS），总结仅喂前 50 行脱敏样本；
 4. **探查零侧信道**：IAM + 检索前 ACL + 执行前 RLS 全覆盖 L3 工具；
-5. **私有化审计**：Langfuse 私有部署全程留痕，满足合规审计。
+5. **私有化审计与观测**：复用中台 `Prometheus`（低基数运维指标）+ `Langfuse`（私有部署全程 Trace 留痕），配合统一 Redis 租户 RPM/Token 预算守卫，满足企业合规审计与成本可控。
 
 ---
 
